@@ -3,6 +3,7 @@
 Angle: adaptive grouped Dijkstra.
   * One Dijkstra per distinct query source, never per query.
   * Packed-int adjacency: each edge is one int, (w << 15) | v.
+    (v < 32768 because N <= 25,000, so the packed int never collides.)
   * Dial buckets (circular, pointer scan) when every weight is <= 64,
     else a binary heap. Small weights are the only regime where buckets
     beat a heap, and the switch is picked from the input's max weight.
@@ -133,6 +134,8 @@ def _dial(adj, by_src, ans, dist, seen, tstamp, tqi, maxw):
             while bk:
                 u = bk.pop()
                 active -= 1
+                # Stale-entry guard: skip bucket entries superseded by a
+                # shorter relaxation of the same node.
                 if dist[u] != cur:
                     continue
                 if check and tstamp[u] == mark:
